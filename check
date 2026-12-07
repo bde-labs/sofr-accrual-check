@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -u
+cd "$(dirname "$0")" || exit 1
+export PYTHONDONTWRITEBYTECODE=1
+fail=0
+python3 -B -m unittest discover -s tests -t . || fail=1
+python3 -B -m sofr_accrual_check samples/ok_delay_swap.json samples/ok_lookback.json samples/ok_index.json >/dev/null 2>&1 || { echo "expected exit 0 for the ok samples"; fail=1; }
+python3 -B -m sofr_accrual_check samples/bad_convention.json samples/bad_index.json >/dev/null 2>&1
+[ $? -eq 1 ] || { echo "expected exit 1 for the bad samples"; fail=1; }
+python3 -B -m sofr_accrual_check samples/bad_missing.json >/dev/null 2>&1
+[ $? -eq 2 ] || { echo "expected exit 2 for samples/bad_missing.json"; fail=1; }
+python3 -B -m sofr_accrual_check --bogus >/dev/null 2>&1
+[ $? -eq 2 ] || { echo "expected exit 2 for --bogus"; fail=1; }
+if [ $fail -eq 0 ]; then echo "check: ok"; else echo "check: FAILED"; fi
+exit $fail
